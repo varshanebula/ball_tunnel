@@ -1,0 +1,15 @@
+# Python
+backend/.venv/
+backend/.venv-broken/
+**/__pycache__/
+backend/.pytest_cache/
+*.pyc
+
+# Runtime data (SQLite + event logs)
+backend/data/
+backend/data-r1-trial/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo

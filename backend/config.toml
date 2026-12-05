@@ -1,0 +1,97 @@
+# NEBULA Ball & Robot: configuration.
+# Values marked TBC must be confirmed against the real Kawasaki controllers / NEBULA ECI before production.
+
+[server]
+host = "0.0.0.0"   # reachable from CPU A/B/C on the exhibition network
+port = 7000
+
+[app]
+initial_mode = "COMMISSIONING"   # used only on the very first start; afterwards the stored mode is used
+data_dir = "data"                # SQLite database + structured JSONL log
+
+[relay]
+grasp_ms = 4500           # ball held on screen
+enter_ms = 1000           # ball rolls in from the left edge
+exit_ms = 450             # ball leaves through the right edge
+flight_min_ms = 600       # off-screen flight 0.6–1.0 s
+flight_max_ms = 1000
+flight_per_skip_ms = 200  # extra flight per skipped robot (capped at flight_max_ms)
+respawn_ms = 2000
+require_screen = true     # a robot whose kiosk screen is offline is skipped
+
+[controllers]
+driver = "kawasaki_tcp"   # line protocol in PROJECT_STATUS.md §Controller protocol (PROPOSED, TBC)
+port = 49152              # TBC: TCP port the AS program listens on
+connect_timeout_s = 3.0
+reconnect_min_s = 1.0
+reconnect_max_s = 15.0
+heartbeat_s = 1.0
+heartbeat_timeout_s = 3.5
+ack_timeout_s = 2.0
+status_timeout_s = 2.0
+release_timeout_s = 5.0
+catch_timeout_s = 5.0
+
+[controllers.done_timeout_s]   # TBC: measure the taught programs and add margin
+HOME = 25.0
+PRESENT = 15.0
+RAISE = 15.0
+THROW = 8.0
+CATCH = 8.0
+
+[eci]
+# NEBULA ECI show socket (read-only observer). Contract taken from the ECI source
+# (github.com/aakashb-Nebula/Nebula-Expo @ dbf8f8e: backend/app/api/v1/show.py, services/show_manager.py).
+# NEVER add screen= or employee= to the URL: ECI would treat this app as a display PC / an employee.
+enabled = true
+url = "ws://127.0.0.1:8000/api/v1/show/ws?role=ball-robot"
+decoder = "eci_show_v1"
+# ECI's own display page for each robot's phase, shown on the robot screen (kept loaded so ECI sees the
+# station online only while the robot can present). Robot screens run on CPUs A/B/C, so use the laptop's
+# LAN address, e.g. "http://192.168.1.10:5173/display/phase-{phase}". Empty = not hosted.
+display_url = ""
+present_lead_s = 20.0     # start lowering this long before ECI needs the phase (confirm in commissioning)
+connect_timeout_s = 5.0
+reconnect_min_s = 1.0
+reconnect_max_s = 30.0
+silence_timeout_s = 0.0   # ECI sends nothing to observers between changes: keep 0
+record_frames = 200
+idle_delay_s = 8.0
+on_disconnect = "hold"
+
+[eci.headers]
+
+[cpus]
+A = ["R1", "R2"]
+B = ["R3", "R4"]
+C = ["R5"]
+
+[[robots]]
+id = "R1"
+phase = 1
+cpu = "A"
+ip = "192.168.20.11"
+
+[[robots]]
+id = "R2"
+phase = 2
+cpu = "A"
+ip = "192.168.20.12"
+
+[[robots]]
+id = "R3"
+phase = 3
+cpu = "B"
+ip = "192.168.20.13"
+
+[[robots]]
+id = "R4"
+phase = 4
+cpu = "B"
+ip = "192.168.20.14"
+
+[[robots]]
+id = "R5"
+phase = 5
+cpu = "C"
+ip = "192.168.20.15"

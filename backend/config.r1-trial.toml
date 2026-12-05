@@ -1,0 +1,104 @@
+# NEBULA Ball & Robot: ROBOT TRIGGER TRIAL (robot triggers + videos, set up on the dashboard).
+# Start with:  $env:BALLROBOT_CONFIG = "config.r1-trial.toml"; .\.venv\Scripts\python.exe -m app
+# (or the "ball-robot-r1-trial" entry in .claude/launch.json).
+#
+# What this does: Trigger Start on the dashboard plays the ball on R1's screen and switches robot 1's
+# output 1 ON for exactly as long as the ball is on screen (AS monitor terminal, telnet 23, the method
+# verified with the robot GUI tool). No motion commands: controllers.driver = "none" keeps R1 OFFLINE in the
+# state manager, so the relay, automation and PRODUCTION never move it.
+# The 5-robot setup in config.toml and its data are not touched (separate data_dir).
+
+[server]
+host = "0.0.0.0"
+port = 7000
+
+[app]
+initial_mode = "COMMISSIONING"
+data_dir = "data-r1-trial"
+
+[relay]                     # ball animation timings used by the trigger show
+grasp_ms = 4500             # ball held on screen
+enter_ms = 1000             # ball rolls in from the left edge
+exit_ms = 450               # ball leaves through the right edge
+flight_min_ms = 600
+flight_max_ms = 1000
+flight_per_skip_ms = 200
+respawn_ms = 2000
+require_screen = true
+
+[controllers]
+driver = "none"             # no motion link in this trial
+
+[io_trigger]
+enabled = true
+robot = "R1"
+host = "192.168.0.1"        # robot 1's controller (laptop Ethernet = 192.168.0.8/24)
+port = 23                   # AS monitor terminal
+output = 0                  # the app switches no output: the robot runs its own sequence
+program = ""                # no EXECUTE: the robot stays in its own cycle (starting/ending a program here
+                            # engaged and released the brakes on every trigger). Set e.g. "expo" to go back.
+program_cycles = 1
+program_max_s = 120
+video = "../../ball-bounce-video/ball_bounce.mp4"   # played on R1's screen from the trigger moment
+input = 6                   # robot signal 6 going OFF->ON starts the video in sync. The operator's "input 6" shows up on
+                            # the controller as OUTPUT 6: ON for the whole sequence (~11 s), then the robot clears it.
+                            # 1-960 = output n, 1001 = input 1, 0 = button only.
+input_poll_s = 0.02         # read outputs 1-16 back to back (~60-110 ms per read) so the start is seen fast
+lead_ms = 150               # trigger/input seen -> video start + output 1 ON (screens get the message first)
+poll_s = 0.7                # output read-back interval between shows
+status_poll_s = 2.0         # robot STATUS read interval between shows
+
+[eci]
+# same read-only ECI observer as config.toml; not used by the trigger
+enabled = true
+url = "ws://127.0.0.1:8000/api/v1/show/ws?role=ball-robot"
+decoder = "eci_show_v1"
+display_url = ""
+present_lead_s = 20.0
+connect_timeout_s = 5.0
+reconnect_min_s = 1.0
+reconnect_max_s = 30.0
+silence_timeout_s = 0.0
+record_frames = 200
+idle_delay_s = 8.0
+on_disconnect = "hold"
+
+[eci.headers]
+
+[cpus]
+A = ["R1", "R2"]
+B = ["R3", "R4"]
+C = ["R5"]
+
+# All five robots. Their trigger settings (controller IP, signal, video, length) and which screen shows which
+# robot are edited on the dashboard (Robot setup / Screens) and kept in data-r1-trial/ui-settings.json.
+# R2-R5 IPs below are placeholders: they are only the starting value of each robot's "Controller IP" box.
+[[robots]]
+id = "R1"
+phase = 1
+cpu = "A"
+ip = "192.168.0.1"
+
+[[robots]]
+id = "R2"
+phase = 2
+cpu = "A"
+ip = "192.168.0.2"
+
+[[robots]]
+id = "R3"
+phase = 3
+cpu = "B"
+ip = "192.168.0.3"
+
+[[robots]]
+id = "R4"
+phase = 4
+cpu = "B"
+ip = "192.168.0.4"
+
+[[robots]]
+id = "R5"
+phase = 5
+cpu = "C"
+ip = "192.168.0.5"
